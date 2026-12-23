@@ -23,6 +23,7 @@ private slots:
     void _testSaveAsMenu();
     void _testRoverWaypointOnEmptyPlan();
     void _testTakeoffNotRequiredWaypointOnEmptyPlan();
+    void _testSetHomeButton();
 
 private:
     /// Complete expected state of all Plan view UI under test

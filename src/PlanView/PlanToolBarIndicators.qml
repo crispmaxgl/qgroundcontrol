@@ -11,8 +11,11 @@ import QGroundControl.FactControls
 RowLayout {
     required property var planMasterController
     property bool showRallyPointsHelp: false
+    property bool setHomeEnabled: false
+    property bool setHomeChecked: false
 
     signal toolbarButtonClicked()
+    signal setHomeClicked()
 
     id: root
     spacing: ScreenTools.defaultFontPixelWidth
@@ -155,6 +158,21 @@ RowLayout {
             var dropPanel = hamburgerDropPanelComponent.createObject(mainWindow, { clickRect: Qt.rect(position.x, position.y, 0, 0) })
             dropPanel.open()
         }
+    }
+
+    QGCButton {
+        objectName: "planToolbar_setHomeButton"
+        text: qsTr("Home")
+        iconSource: "/qmlimages/Home.svg"
+        enabled: root.setHomeEnabled && !_syncInProgress
+        checked: root.setHomeChecked
+        onClicked: root.setHomeClicked()
+    }
+
+    QGCLabel {
+        text: qsTr("Click in map to set home position")
+        visible: root.setHomeChecked
+        Layout.alignment: Qt.AlignVCenter
     }
 
     QGCLabel {

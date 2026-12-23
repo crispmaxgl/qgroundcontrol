@@ -34,6 +34,7 @@ Item {
     property bool   _promptForPlanUsageShowing: false
     property bool   _addROIOnClick: false
     property bool   _addWaypointOnClick: false
+    property bool   _setHomeOnClick: false
 
     readonly property int _layerMission: PlanEditLayers.layerMission
     readonly property int _layerFence: PlanEditLayers.layerFence
@@ -51,6 +52,15 @@ Item {
         function onToolbarButtonClicked() {
             _addWaypointOnClick = false
             _addROIOnClick = false
+            _setHomeOnClick = false
+        }
+        function onSetHomeClicked() {
+            if (!mainWindow.allowViewSwitch()) {
+                return
+            }
+            _addWaypointOnClick = false
+            _addROIOnClick = false
+            _setHomeOnClick = !_setHomeOnClick
         }
     }
 
@@ -239,6 +249,8 @@ Item {
         id: planToolBar
         planMasterController: _planMasterController
         showRallyPointsHelp: _editingLayer === _layerRally
+        setHomeEnabled: _editingLayer === _layerMission
+        setHomeChecked: _setHomeOnClick
     }
 
     Item {
@@ -295,7 +307,8 @@ Item {
 
                 switch (_editingLayer) {
                 case _layerMission:
-                    if (_planMasterController.showCreateFromTemplate) {
+                    if (_setHomeOnClick || _planMasterController.showCreateFromTemplate) {
+                        _setHomeOnClick = false
                         _missionController.setHomePosition(coordinate)
                     } else if (_addROIOnClick) {
                         _addROIOnClick = false
@@ -483,6 +496,7 @@ Item {
                             _addWaypointOnClick = !_addWaypointOnClick
                             if (_addWaypointOnClick) {
                                 _addROIOnClick = false
+                                _setHomeOnClick = false
                                 // Arming an insert tool leaves template-creation mode, otherwise
                                 // map clicks keep moving the home position instead of inserting
                                 _planMasterController.userSelectedManualCreation = true
@@ -501,6 +515,7 @@ Item {
                             _addROIOnClick = !_addROIOnClick
                             if (_addROIOnClick) {
                                 _addWaypointOnClick = false
+                                _setHomeOnClick = false
                                 _planMasterController.userSelectedManualCreation = true
                             }
                         }
@@ -543,7 +558,10 @@ Item {
             width: _rightPanelWidth
             planMasterController: _planMasterController
             editorMap: editorMap
-            onEditingLayerChangeRequested: (layer) => _editingLayer = layer
+            onEditingLayerChangeRequested: (layer) => {
+                _setHomeOnClick = false
+                _editingLayer = layer
+            }
         }
 
         // Layer switching icons — only active icon visible; click to expand choices leftward

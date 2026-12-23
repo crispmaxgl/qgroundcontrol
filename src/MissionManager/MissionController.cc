@@ -1857,8 +1857,21 @@ bool MissionController::homePositionSet(void) const
 
 void MissionController::setHomePosition(QGeoCoordinate coordinate)
 {
-    if (_settingsItem) {
+    if (!_settingsItem) {
+        return;
+    }
+
+    if (_takeoffMissionItem && _takeoffMissionItem->specifiesCoordinate() &&
+        _takeoffMissionItem->launchTakeoffAtSameLocation()) {
+        // Moves home as well, keeping launch and takeoff at the same location
+        _takeoffMissionItem->setCoordinate(coordinate);
+    } else {
         _settingsItem->setCoordinate(coordinate);
+    }
+
+    // Home is saved with the plan, but on an otherwise empty plan there is nothing to save yet
+    if (containsItems()) {
+        setDirty(true);
     }
 }
 

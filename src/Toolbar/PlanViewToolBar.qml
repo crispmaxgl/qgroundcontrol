@@ -15,8 +15,11 @@ Rectangle {
 
     property var planMasterController
     property bool showRallyPointsHelp: false
+    property bool setHomeEnabled: false
+    property bool setHomeChecked: false
 
     signal toolbarButtonClicked()
+    signal setHomeClicked()
 
     property var _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
     property real _controllerProgressPct: planMasterController.missionController.progressPct
@@ -58,7 +61,10 @@ Rectangle {
             anchors.bottom: parent.bottom
             planMasterController: _root.planMasterController
             showRallyPointsHelp: _root.showRallyPointsHelp
+            setHomeEnabled: _root.setHomeEnabled
+            setHomeChecked: _root.setHomeChecked
             onToolbarButtonClicked: _root.toolbarButtonClicked()
+            onSetHomeClicked: _root.setHomeClicked()
         }
     }
 
