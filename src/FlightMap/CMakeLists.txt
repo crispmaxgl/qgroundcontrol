@@ -72,6 +72,7 @@ qt_add_resources(${CMAKE_PROJECT_NAME} flightmap_qmlimages
         "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/Help.svg"
         "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/HelpBlack.svg"
         "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/Home.svg"
+        "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/HomeSign.svg"
         "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/MapAddMission.svg"
         "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/MapAddMissionBlack.svg"
         "${CMAKE_SOURCE_DIR}/src/FlightMap/Images/MapCenter.svg"

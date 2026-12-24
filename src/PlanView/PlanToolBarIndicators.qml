@@ -163,7 +163,7 @@ RowLayout {
     QGCButton {
         objectName: "planToolbar_setHomeButton"
         text: qsTr("Home")
-        iconSource: "/qmlimages/Home.svg"
+        iconSource: "/qmlimages/HomeSign.svg"
         enabled: root.setHomeEnabled && !_syncInProgress
         checked: root.setHomeChecked
         onClicked: root.setHomeClicked()
