@@ -14,6 +14,7 @@
 #include "PlanViewSettings.h"
 #include "SettingsManager.h"
 #include "SimpleMissionItem.h"
+#include "TakeoffMissionItem.h"
 #include "TestFixtures.h"
 #include "MultiSignalSpy.h"
 
@@ -36,6 +37,21 @@ void MissionControllerTest::cleanup()
     _masterController.reset();
     _missionController = nullptr;
     MissionControllerManagerTest::cleanup();
+}
+
+void MissionControllerTest::_initOffline(MAV_AUTOPILOT firmwareType, int vehicleClass)
+{
+    AppSettings* appSettings = SettingsManager::instance()->appSettings();
+    appSettings->offlineEditingFirmwareClass()->setRawValue(QGCMAVLink::firmwareClass(firmwareType));
+    appSettings->offlineEditingVehicleClass()->setRawValue(vehicleClass);
+
+    _masterController = std::make_unique<PlanMasterController>();
+    _masterController->setFlyView(false);
+    _missionController = _masterController->missionController();
+    MultiSignalSpy missionControllerSpy;
+    QVERIFY(missionControllerSpy.init(_missionController));
+    _masterController->start();
+    QVERIFY(missionControllerSpy.waitForSignal("visualItemsReset", TestTimeout::mediumMs()));
 }
 
 void MissionControllerTest::_initForFirmwareType(MAV_AUTOPILOT firmwareType)
@@ -135,6 +151,45 @@ void MissionControllerTest::_testInsertValidityHomePositionGating()
     QCOMPARE(boolProperty("flyThroughCommandsAllowed"), true);
 }
 
+void MissionControllerTest::_testSetHomePositionWithTakeoffItem_data()
+{
+    QTest::addColumn<int>("vehicleClass");
+    QTest::addColumn<bool>("takeoffFollowsHome");
+
+    QTest::newRow("MultiRotor") << static_cast<int>(QGCMAVLink::VehicleClassMultiRotor) << true;
+    QTest::newRow("FixedWing") << static_cast<int>(QGCMAVLink::VehicleClassFixedWing) << false;
+}
+
+void MissionControllerTest::_testSetHomePositionWithTakeoffItem()
+{
+    QFETCH(int, vehicleClass);
+    QFETCH(bool, takeoffFollowsHome);
+
+    // PX4 takeoff specifies a coordinate for both vehicle classes
+    _initOffline(MAV_AUTOPILOT_PX4, vehicleClass);
+    if (QTest::currentTestFailed()) return;
+
+    _missionController->setHomePosition(Coord::zurich());
+    QCOMPARE(_missionController->dirty(), false);
+
+    QVERIFY(_missionController->insertTakeoffItem(Coord::zurich(), 1, true /* makeCurrentItem */));
+    TakeoffMissionItem* const takeoffItem = _missionController->takeoffMissionItem();
+    QVERIFY(takeoffItem);
+    QVERIFY(takeoffItem->specifiesCoordinate());
+    QCOMPARE(takeoffItem->launchTakeoffAtSameLocation(), takeoffFollowsHome);
+    // Fixed wing takeoff may not have a coordinate until it is placed
+    takeoffItem->setCoordinate(takeoffFollowsHome ? Coord::zurich() : Coord::zurich().atDistanceAndAzimuth(200, 0));
+    const QGeoCoordinate originalTakeoff = takeoffItem->coordinate();
+    _missionController->setDirty(false);
+
+    const QGeoCoordinate newHome = Coord::zurich().atDistanceAndAzimuth(500, 90);
+    _missionController->setHomePosition(newHome);
+
+    QVERIFY(_missionController->plannedHomePosition().distanceTo(newHome) < kCoordToleranceMeters);
+    QVERIFY(takeoffItem->coordinate().distanceTo(takeoffFollowsHome ? newHome : originalTakeoff) < kCoordToleranceMeters);
+    QCOMPARE(_missionController->dirty(), true);
+}
+
 void MissionControllerTest::_testLandToolInsertsSingleRtl_data()
 {
     QTest::addColumn<int>("vehicleClass");
@@ -150,21 +205,13 @@ void MissionControllerTest::_testLandToolInsertsSingleRtl()
     // Offline planning (no connected vehicle) matches the report in issue #14957.
     QFETCH(int, vehicleClass);
 
-    AppSettings* appSettings = SettingsManager::instance()->appSettings();
-    appSettings->offlineEditingFirmwareClass()->setRawValue(QGCMAVLink::firmwareClass(MAV_AUTOPILOT_ARDUPILOTMEGA));
-    appSettings->offlineEditingVehicleClass()->setRawValue(vehicleClass);
     Fact* const allowMultipleLandingPatterns = SettingsManager::instance()->planViewSettings()->allowMultipleLandingPatterns();
     const QVariant savedAllowMultiple = allowMultipleLandingPatterns->rawValue();
     const auto restoreGuard = qScopeGuard([allowMultipleLandingPatterns, savedAllowMultiple] { allowMultipleLandingPatterns->setRawValue(savedAllowMultiple); });
     allowMultipleLandingPatterns->setRawValue(true);
 
-    _masterController = std::make_unique<PlanMasterController>();
-    _masterController->setFlyView(false);
-    _missionController = _masterController->missionController();
-    MultiSignalSpy missionControllerSpy;
-    QVERIFY(missionControllerSpy.init(_missionController));
-    _masterController->start();
-    QVERIFY(missionControllerSpy.waitForSignal("visualItemsReset", TestTimeout::mediumMs()));
+    _initOffline(MAV_AUTOPILOT_ARDUPILOTMEGA, vehicleClass);
+    if (QTest::currentTestFailed()) return;
 
     _missionController->setHomePosition(Coord::zurich());
 

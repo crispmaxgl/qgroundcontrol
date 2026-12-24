@@ -35,6 +35,8 @@ private slots:
     void _testInsertNonSurveyComplexItemMixedModeNoCrash();
     void _testInsertComplexItemFromKML();
     void _testInsertValidityHomePositionGating();
+    void _testSetHomePositionWithTakeoffItem_data();
+    void _testSetHomePositionWithTakeoffItem();
     void _testLandToolInsertsSingleRtl_data();
     void _testLandToolInsertsSingleRtl();
 
@@ -43,6 +45,8 @@ private slots:
 
 private:
     void _initForFirmwareType(MAV_AUTOPILOT firmwareType);
+    /// Offline planning controllers with no connected vehicle
+    void _initOffline(MAV_AUTOPILOT firmwareType, int vehicleClass);
     void _setupVisualItemSignals(VisualMissionItem* visualItem);
 
     std::unique_ptr<PlanMasterController> _masterController;

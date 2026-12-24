@@ -150,6 +150,48 @@ void PlanViewUITest::_testTakeoffNotRequiredWaypointOnEmptyPlan()
     _verifyWaypointToolAddsWaypointOnEmptyPlan(true /* expectTakeoffButtonVisible */);
 }
 
+void PlanViewUITest::_testSetHomeButton()
+{
+    // Rover so waypoints can be added without a takeoff item
+    SettingsManager::instance()->appSettings()->offlineEditingVehicleClass()->setRawValue(QGCMAVLink::VehicleClassRoverBoat);
+
+    _verifyWaypointToolAddsWaypointOnEmptyPlan(false /* expectTakeoffButtonVisible */);
+    if (QTest::currentTestFailed()) return;
+
+    const QString setHomeBtn  = QStringLiteral("planToolbar_setHomeButton");
+    const QString waypointBtn = QStringLiteral("planToolStrip_waypointButton");
+    const QString context     = QStringLiteral("set home");
+    const QGeoCoordinate originalHome = _plannedHomePosition();
+
+    // Arming Home and Waypoint is mutually exclusive
+    QVERIFY2(clickButton(setHomeBtn), "Failed to click Home button");
+    verifyChecked(setHomeBtn, true, context);
+    verifyChecked(waypointBtn, false, context);
+    QVERIFY2(clickButton(waypointBtn), "Failed to click Waypoint button");
+    verifyChecked(setHomeBtn, false, context);
+    verifyChecked(waypointBtn, true, context);
+    if (QTest::currentTestFailed()) return;
+
+    // One map click moves home, adds no item and disarms the button
+    QVERIFY2(clickButton(setHomeBtn), "Failed to click Home button");
+    verifyChecked(setHomeBtn, true, context);
+    _clickMap(0.6, 0.6);
+    if (QTest::currentTestFailed()) return;
+    QVERIFY2(waitForCondition([&] { return _plannedHomePosition().distanceTo(originalHome) > 10.0; }, 2000,
+                              QStringLiteral("home position moved")),
+             "Map click with Home armed did not move the home position");
+    QCOMPARE(_missionItemCount(), 2);
+    verifyChecked(setHomeBtn, false, context);
+    if (QTest::currentTestFailed()) return;
+
+    // Further map clicks leave home alone
+    const QGeoCoordinate movedHome = _plannedHomePosition();
+    _clickMap(0.4, 0.6);
+    if (QTest::currentTestFailed()) return;
+    QVERIFY(_plannedHomePosition().distanceTo(movedHome) < 1.0);
+    QCOMPARE(_missionItemCount(), 2);
+}
+
 void PlanViewUITest::_verifyFullState(const PlanUIState &state, const QString &context)
 {
     const QString takeoffBtn   = QStringLiteral("planToolStrip_takeoffButton");

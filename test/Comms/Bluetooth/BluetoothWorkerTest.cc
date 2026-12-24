@@ -37,7 +37,9 @@ void BluetoothWorkerTest::init()
     ignoreLogMessage("qt.bluetooth.bluez", QtWarningMsg,
                      QRegularExpression(QStringLiteral(
                          "Cannot open HCI socket|Cannot determine bluetoothd version|"
-                         "Disabling Qt Bluetooth LE feature|Cannot find Bluez 5 adapter")));
+                         "Disabling Qt Bluetooth LE feature|Cannot find Bluez 5 adapter|"
+                         // A host with Bluetooth sockets but no adapter
+                         "HCIGETCONNLIST|Cannot find hci dev")));
     ignoreLogMessage("Comms.Bluetooth.BluetoothBleWorker", QtWarningMsg,
                      QRegularExpression(QStringLiteral("BLE Controller error")));
     ignoreLogMessage("Comms.Bluetooth.BluetoothClassicWorker", QtWarningMsg,
